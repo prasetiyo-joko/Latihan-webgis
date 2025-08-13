@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/Batas_Kabupaten_Papua_1.js"></script>
+        <script src="data/Sungai_Papua_Line_2.js"></script>
+        <script src="data/Landuse_Papua_3.js"></script>
+        <script src="data/Sungai_Papua_Polygon_4.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: '#ffff00',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: '#ffff00',
+                fillOpacity: 1
+              });
+            }
+            highlightLayer.openPopup();
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-9.378352488654674,124.82033964953531],[1.3373812776518836,145.49963641061169]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // add class to format popup if it contains media
+		function addClassToPopupIfMedia(content, popup) {
+			var tempDiv = document.createElement('div');
+			tempDiv.innerHTML = content;
+			if (tempDiv.querySelector('td img')) {
+				popup._contentNode.classList.add('media');
+					// Delay to force the redraw
+					setTimeout(function() {
+						popup.update();
+					}, 10);
+			} else {
+				popup._contentNode.classList.remove('media');
+			}
+		}
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_OpenStreetMap_0');
+        map.getPane('pane_OpenStreetMap_0').style.zIndex = 400;
+        var layer_OpenStreetMap_0 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OpenStreetMap_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OpenStreetMap_0;
+        map.addLayer(layer_OpenStreetMap_0);
+        function pop_Batas_Kabupaten_Papua_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['WADMKK'] !== null ? autolinker.link(String(feature.properties['WADMKK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['WADMPR'] !== null ? autolinker.link(String(feature.properties['WADMPR']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Shape_Leng'] !== null ? autolinker.link(String(feature.properties['Shape_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Shape_Area'] !== null ? autolinker.link(String(feature.properties['Shape_Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Batas_Kabupaten_Papua_1_0(feature) {
+            switch(String(feature.properties['WADMKK'])) {
+                case 'Asmat':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(150,110,202,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Biak Numfor':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(27,24,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Boven Digoel':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(118,98,232,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Deiyai':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,180,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Dogiyai':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(64,208,194,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Fak Fak':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(203,103,92,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Intan Jaya':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(207,108,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jayapura':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(131,179,220,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jayawijaya':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(41,213,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kaimana':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(159,222,96,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Keerom':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(208,68,233,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kepulauan Yapen':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(236,38,71,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kota Jayapura':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(85,209,126,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kota Sorong':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(86,136,210,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Lanny Jaya':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,200,83,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mamberamo Raya':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(96,222,155,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mamberamo Tengah':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,236,60,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Manokwari':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(22,170,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Manokwari Selatan':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(222,132,198,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mappi':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,75,215,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Maybrat':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,113,71,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Merauke':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(39,218,22,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mimika':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(234,123,54,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nabire':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(216,149,77,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nduga':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(20,236,31,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Paniai':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(98,228,124,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pegunungan Arfak':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,228,127,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pegunungan Bintang':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,150,27,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Puncak':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(218,78,82,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Puncak Jaya':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(101,116,230,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Raja Ampat':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(24,181,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sarmi':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(234,227,134,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sorong':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,110,158,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sorong Selatan':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(181,121,205,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Supiori':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(117,149,237,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tambrauw':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(93,223,57,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Teluk Bintuni':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(177,101,231,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Teluk Wondama':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(106,63,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tolikara':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(132,223,202,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Waropen':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(14,240,157,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Yahukimo':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(201,89,125,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Yalimo':
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,107,180,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_Batas_Kabupaten_Papua_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(165,211,85,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Batas_Kabupaten_Papua_1');
+        map.getPane('pane_Batas_Kabupaten_Papua_1').style.zIndex = 401;
+        map.getPane('pane_Batas_Kabupaten_Papua_1').style['mix-blend-mode'] = 'normal';
+        var layer_Batas_Kabupaten_Papua_1 = new L.geoJson(json_Batas_Kabupaten_Papua_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Batas_Kabupaten_Papua_1',
+            layerName: 'layer_Batas_Kabupaten_Papua_1',
+            pane: 'pane_Batas_Kabupaten_Papua_1',
+            onEachFeature: pop_Batas_Kabupaten_Papua_1,
+            style: style_Batas_Kabupaten_Papua_1_0,
+        });
+        bounds_group.addLayer(layer_Batas_Kabupaten_Papua_1);
+        map.addLayer(layer_Batas_Kabupaten_Papua_1);
+        function pop_Sungai_Papua_Line_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['osm_id'] !== null ? autolinker.link(String(feature.properties['osm_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['code'] !== null ? autolinker.link(String(feature.properties['code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fclass'] !== null ? autolinker.link(String(feature.properties['fclass']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['width'] !== null ? autolinker.link(String(feature.properties['width']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Sungai_Papua_Line_2_0() {
+            return {
+                pane: 'pane_Sungai_Papua_Line_2',
+                opacity: 1,
+                color: 'rgba(41,123,255,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Sungai_Papua_Line_2');
+        map.getPane('pane_Sungai_Papua_Line_2').style.zIndex = 402;
+        map.getPane('pane_Sungai_Papua_Line_2').style['mix-blend-mode'] = 'normal';
+        var layer_Sungai_Papua_Line_2 = new L.geoJson(json_Sungai_Papua_Line_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Sungai_Papua_Line_2',
+            layerName: 'layer_Sungai_Papua_Line_2',
+            pane: 'pane_Sungai_Papua_Line_2',
+            onEachFeature: pop_Sungai_Papua_Line_2,
+            style: style_Sungai_Papua_Line_2_0,
+        });
+        bounds_group.addLayer(layer_Sungai_Papua_Line_2);
+        map.addLayer(layer_Sungai_Papua_Line_2);
+        function pop_Landuse_Papua_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['osm_id'] !== null ? autolinker.link(String(feature.properties['osm_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['code'] !== null ? autolinker.link(String(feature.properties['code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fclass'] !== null ? autolinker.link(String(feature.properties['fclass']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Landuse_Papua_3_0(feature) {
+            switch(String(feature.properties['Keterangan'])) {
+                case 'Cagar Alam':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,103,220,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Hutan':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(195,207,84,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Industri':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(89,228,173,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kesehatan':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(28,200,77,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Komersil':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(50,29,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Lahan Peternakan':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(89,239,86,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Militer':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(50,188,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Padang Rumput':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(21,234,213,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pekarangan_Kebun':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,72,185,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Perumahan':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(156,52,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Rerumputan_Lapangan':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(133,73,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Retail':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(24,124,223,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sawah_Kebun_Ladang':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(82,200,27,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Semak_Padang Rumput':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(222,188,54,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(239,141,43,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman_Wisata':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(201,48,109,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tambang':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,17,37,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tempat Rekreasi':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,83,48,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'TPU':
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(150,216,51,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_Landuse_Papua_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(29,64,208,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Landuse_Papua_3');
+        map.getPane('pane_Landuse_Papua_3').style.zIndex = 403;
+        map.getPane('pane_Landuse_Papua_3').style['mix-blend-mode'] = 'normal';
+        var layer_Landuse_Papua_3 = new L.geoJson(json_Landuse_Papua_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Landuse_Papua_3',
+            layerName: 'layer_Landuse_Papua_3',
+            pane: 'pane_Landuse_Papua_3',
+            onEachFeature: pop_Landuse_Papua_3,
+            style: style_Landuse_Papua_3_0,
+        });
+        bounds_group.addLayer(layer_Landuse_Papua_3);
+        map.addLayer(layer_Landuse_Papua_3);
+        function pop_Sungai_Papua_Polygon_4(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['osm_id'] !== null ? autolinker.link(String(feature.properties['osm_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['code'] !== null ? autolinker.link(String(feature.properties['code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fclass'] !== null ? autolinker.link(String(feature.properties['fclass']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Sungai_Papua_Polygon_4_0() {
+            return {
+                pane: 'pane_Sungai_Papua_Polygon_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(99,159,255,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Sungai_Papua_Polygon_4');
+        map.getPane('pane_Sungai_Papua_Polygon_4').style.zIndex = 404;
+        map.getPane('pane_Sungai_Papua_Polygon_4').style['mix-blend-mode'] = 'normal';
+        var layer_Sungai_Papua_Polygon_4 = new L.geoJson(json_Sungai_Papua_Polygon_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Sungai_Papua_Polygon_4',
+            layerName: 'layer_Sungai_Papua_Polygon_4',
+            pane: 'pane_Sungai_Papua_Polygon_4',
+            onEachFeature: pop_Sungai_Papua_Polygon_4,
+            style: style_Sungai_Papua_Polygon_4_0,
+        });
+        bounds_group.addLayer(layer_Sungai_Papua_Polygon_4);
+        map.addLayer(layer_Sungai_Papua_Polygon_4);
+        const url = {"Nominatim": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Créer le nouvel élément bouton
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Ajouter le bouton à l'élément parent
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: '<img src="legend/Sungai_Papua_Polygon_4.png" /> Sungai_Papua_Polygon', layer: layer_Sungai_Papua_Polygon_4},
+            {label: 'Landuse_Papua<br /><table><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_CagarAlam0.png" /></td><td>Cagar Alam</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Hutan1.png" /></td><td>Hutan</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Industri2.png" /></td><td>Industri</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Kesehatan3.png" /></td><td>Kesehatan</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Komersil4.png" /></td><td>Komersil</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_LahanPeternakan5.png" /></td><td>Lahan Peternakan</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Militer6.png" /></td><td>Militer</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_PadangRumput7.png" /></td><td>Padang Rumput</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_PekaranganKebun8.png" /></td><td>Pekarangan_Kebun</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Perumahan9.png" /></td><td>Perumahan</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_RerumputanLapangan10.png" /></td><td>Rerumputan_Lapangan</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Retail11.png" /></td><td>Retail</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_SawahKebunLadang12.png" /></td><td>Sawah_Kebun_Ladang</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_SemakPadangRumput13.png" /></td><td>Semak_Padang Rumput</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Taman14.png" /></td><td>Taman</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_TamanWisata15.png" /></td><td>Taman_Wisata</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_Tambang16.png" /></td><td>Tambang</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_TempatRekreasi17.png" /></td><td>Tempat Rekreasi</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_TPU18.png" /></td><td>TPU</td></tr><tr><td style="text-align: center;"><img src="legend/Landuse_Papua_3_19.png" /></td><td></td></tr></table>', layer: layer_Landuse_Papua_3},
+            {label: '<img src="legend/Sungai_Papua_Line_2.png" /> Sungai_Papua_Line', layer: layer_Sungai_Papua_Line_2},
+            {label: 'Batas_Kabupaten_Papua<br /><table><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Asmat0.png" /></td><td>Asmat</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_BiakNumfor1.png" /></td><td>Biak Numfor</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_BovenDigoel2.png" /></td><td>Boven Digoel</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Deiyai3.png" /></td><td>Deiyai</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Dogiyai4.png" /></td><td>Dogiyai</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_FakFak5.png" /></td><td>Fak Fak</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_IntanJaya6.png" /></td><td>Intan Jaya</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Jayapura7.png" /></td><td>Jayapura</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Jayawijaya8.png" /></td><td>Jayawijaya</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Kaimana9.png" /></td><td>Kaimana</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Keerom10.png" /></td><td>Keerom</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_KepulauanYapen11.png" /></td><td>Kepulauan Yapen</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_KotaJayapura12.png" /></td><td>Kota Jayapura</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_KotaSorong13.png" /></td><td>Kota Sorong</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_LannyJaya14.png" /></td><td>Lanny Jaya</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_MamberamoRaya15.png" /></td><td>Mamberamo Raya</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_MamberamoTengah16.png" /></td><td>Mamberamo Tengah</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Manokwari17.png" /></td><td>Manokwari</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_ManokwariSelatan18.png" /></td><td>Manokwari Selatan</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Mappi19.png" /></td><td>Mappi</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Maybrat20.png" /></td><td>Maybrat</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Merauke21.png" /></td><td>Merauke</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Mimika22.png" /></td><td>Mimika</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Nabire23.png" /></td><td>Nabire</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Nduga24.png" /></td><td>Nduga</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Paniai25.png" /></td><td>Paniai</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_PegununganArfak26.png" /></td><td>Pegunungan Arfak</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_PegununganBintang27.png" /></td><td>Pegunungan Bintang</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Puncak28.png" /></td><td>Puncak</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_PuncakJaya29.png" /></td><td>Puncak Jaya</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_RajaAmpat30.png" /></td><td>Raja Ampat</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Sarmi31.png" /></td><td>Sarmi</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Sorong32.png" /></td><td>Sorong</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_SorongSelatan33.png" /></td><td>Sorong Selatan</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Supiori34.png" /></td><td>Supiori</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Tambrauw35.png" /></td><td>Tambrauw</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_TelukBintuni36.png" /></td><td>Teluk Bintuni</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_TelukWondama37.png" /></td><td>Teluk Wondama</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Tolikara38.png" /></td><td>Tolikara</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Waropen39.png" /></td><td>Waropen</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Yahukimo40.png" /></td><td>Yahukimo</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_Yalimo41.png" /></td><td>Yalimo</td></tr><tr><td style="text-align: center;"><img src="legend/Batas_Kabupaten_Papua_1_42.png" /></td><td></td></tr></table>', layer: layer_Batas_Kabupaten_Papua_1},
+            {label: "OpenStreetMap", layer: layer_OpenStreetMap_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        </script>
+    </body>
+</html>
